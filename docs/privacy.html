@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy — MemoryOS</title>
+  <meta name="description" content="What MemoryOS reads, what it never does, and how data is stored on your phone.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="index.html">
+        <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M3.5 18V12.5a3.5 3.5 0 0 1 7 0V18M10.5 12.5a3.5 3.5 0 0 1 7 0V18" stroke="#1B1A17" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="19.5" cy="6.5" r="2" fill="#45398A"/>
+        </svg>
+        <span>MemoryOS</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="index.html#how-it-works">How it works</a>
+        <a href="index.html#what-it-reads">What it reads</a>
+        <a href="https://github.com/tanzir71/memoryOS">GitHub</a>
+        <a class="btn btn-primary" href="https://github.com/tanzir71/memoryOS/releases/latest">Get the APK</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap prose">
+    <h1>Privacy</h1>
+    <p>MemoryOS only works because it can read a lot of what happens on your phone. Every rule below is shown again inside the app next to each source switch.</p>
+
+    <h2>No server and no network permission</h2>
+    <p>Everything MemoryOS reads, links and learns stays in local SQLite files inside the app's private storage on your phone. The release APK has no INTERNET permission of its own, fonts and rule packs are bundled inside the app, and there is no server, account, analytics SDK, or cloud sync.</p>
+
+    <h2>What MemoryOS reads</h2>
+    <ul>
+      <li>SMS and call history already on the phone, if you turn on SMS or Calls, to recognise bills, recharges, deliveries and regular call rhythms.</li>
+      <li>Notifications from the apps you choose, using Android notification access, to tie together messages, emails, orders and payment alerts.</li>
+      <li>Your calendar events and guest lists, if you enable Meetings, to group pre-meeting notes, calls and follow-up emails.</li>
+      <li>Your contacts, if enabled, solely to match phone numbers and email addresses to names on the device.</li>
+      <li>Voice notes you record yourself inside MemoryOS.</li>
+    </ul>
+
+    <h2>What MemoryOS never does</h2>
+    <ul>
+      <li>It never uploads anything. There is no server.</li>
+      <li>It never records or listens to phone calls.</li>
+      <li>It never opens your chat apps or reads inside them.</li>
+      <li>It never keeps one-time codes or login passcodes. Sensitive notifications are stored as a placeholder with an empty body.</li>
+    </ul>
+
+    <h2>Your controls</h2>
+    <p>You can pause all capture for one hour from the status pill or persistent notification, switch any source off at any time, delete captured items for a time range, or uninstall the app to remove its local database. Set-aside notifications are automatically purged after 30 days.</p>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-left">
+        <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M3.5 18V12.5a3.5 3.5 0 0 1 7 0V18M10.5 12.5a3.5 3.5 0 0 1 7 0V18" stroke="#6F6C65" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="19.5" cy="6.5" r="2" fill="#6F6C65"/>
+        </svg>
+        <span>MemoryOS. A tanziro.com project.</span>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/tanzir71/memoryOS">GitHub</a>
+        <a href="privacy.html">Privacy</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

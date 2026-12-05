@@ -150,3 +150,24 @@
 - `flutter analyze --no-fatal-infos`: 0 errors, 0 warnings.
 - `flutter test`: 76/76 tests passed (13 goldens + 5 screen interaction tests + all M1–M5 tests).
 - `flutter build apk --debug`: succeeded (`build/app/outputs/flutter-apk/app-debug.apk`).
+
+
+## M7: Landing page and release
+
+### Completed
+- Created static site in `docs/` (`docs/index.html`, `docs/styles.css`, `docs/privacy.html`, `docs/img/today.png` copied from M6 demo-mode golden `test/goldens/01_today.png`) using the app's exact color/spacing/type tokens, Google Fonts (`Newsreader` 400/500 and `Instrument Sans` 400/500/600), zero italics, zero frameworks/build steps, and responsive single-column layout under 900 px.
+- Removed unused `google_fonts` dependency from `pubspec.yaml` and bumped version to `2.0.0+2`.
+- Updated `README.md` with accurate v2 overview, sideload install + Android restricted-settings guide (`#install`), privacy summary, and build/demo instructions.
+- Built signed release APK (`build/app/outputs/flutter-apk/app-release.apk`, 58.5 MB) and verified the merged release `AndroidManifest.xml` contains no `android.permission.INTERNET`, reflected truthfully in `docs/privacy.html`.
+- Verified `docs/index.html` in headless Chrome across 1440 px, 900 px, and 390 px with zero horizontal scroll (`scrollWidth <= innerWidth` at all three widths).
+
+### Decisions
+- Did not add a `LICENSE` file and avoided the phrase "open source" across `docs/` and `README.md` per `06-landing-and-icon.md`.
+- Removed `google_fonts` from `pubspec.yaml` since all fonts are bundled locally in `assets/fonts/`.
+
+### Checks
+- Copy/italics check on `docs/` (`open source`, `italic`, `<em>`, `<i>`, banned words): 0 hits.
+- Headless Chrome responsive check (`1440`, `900`, `390` px): `scrollWidth <= innerWidth` at all three widths.
+- `flutter analyze --no-fatal-infos`: 0 errors, 0 warnings.
+- `flutter test`: 76/76 tests passed.
+- `flutter build apk --release`: succeeded (`build/app/outputs/flutter-apk/app-release.apk`, 58.5 MB; `INTERNET` absent from merged release manifest).
