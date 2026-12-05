@@ -1,7 +1,10 @@
 import 'dart:io';
+import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:permission_handler/permission_handler.dart';
+import '../../app/formatters.dart';
 import '../../app/providers.dart';
 import '../../app/tokens.dart';
 import '../../capture/capture_api.g.dart';
@@ -11,7 +14,9 @@ import '../../engine/unparsed_exporter.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_switch.dart';
 import '../../widgets/capture_pill.dart';
+import '../../widgets/glyph.dart';
 import 'restricted_settings_banner.dart';
+import 'sees_widgets.dart';
 
 class SeesScreen extends ConsumerStatefulWidget {
   const SeesScreen({super.key});
@@ -23,13 +28,7 @@ class SeesScreen extends ConsumerStatefulWidget {
 class _SeesScreenState extends ConsumerState<SeesScreen> {
   final _hostApi = CaptureHostApi();
   final Map<String, bool> _enabled = {
-    'calls': false,
-    'sms': false,
-    'messages': false,
-    'email': false,
-    'meetings': false,
-    'orders': false,
-    'places': false,
+    for (final s in kSeesSources) s.key: false,
   };
   String? _restrictedBlockedLabel;
 
@@ -105,8 +104,10 @@ class _SeesScreenState extends ConsumerState<SeesScreen> {
   Future<void> _togglePause() async {
     final db = ref.read(databaseProvider);
     final pausedUntil = ref.read(pausedUntilProvider).asData?.value;
+    final refDate = ref.read(referenceDateProvider);
+    final base = refDate.isAfter(DateTime.now()) ? refDate : DateTime.now();
     final nextEpoch = pausedUntil == null
-        ? DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch
+        ? base.add(const Duration(hours: 1)).millisecondsSinceEpoch
         : 0;
     await db.setSetting('capture_paused_until', nextEpoch.toString());
     if (Platform.isAndroid) {
@@ -116,53 +117,25 @@ class _SeesScreenState extends ConsumerState<SeesScreen> {
     }
   }
 
+  Future<void> _deleteLastHour() async {
+    final db = ref.read(databaseProvider);
+    final cutoff =
+        DateTime.now().subtract(const Duration(hours: 1)).millisecondsSinceEpoch;
+    final removed = await (db.delete(db.signal)
+          ..where((t) => t.occurredAt.isBiggerOrEqualValue(cutoff)))
+        .go();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Deleted $removed items from the last hour.')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final pausedUntil = ref.watch(pausedUntilProvider).asData?.value;
-    final sources = const [
-      (
-        key: 'calls',
-        title: 'Calls',
-        reads: 'Call log times, length and WhatsApp call alerts.',
-        notRead: 'Never records or listens to calls.',
-      ),
-      (
-        key: 'sms',
-        title: 'Text messages (SMS)',
-        reads: 'Stored SMS inbox for bills, recharges and personal texts.',
-        notRead: 'One-time codes are never kept.',
-      ),
-      (
-        key: 'messages',
-        title: 'Messages',
-        reads: 'Chat notifications from apps you choose.',
-        notRead: 'Never opens chat apps or reads inside them.',
-      ),
-      (
-        key: 'email',
-        title: 'Email',
-        reads: 'Sender, subject and first lines from email notifications.',
-        notRead: 'Never reads your mailbox or attachments.',
-      ),
-      (
-        key: 'meetings',
-        title: 'Meetings',
-        reads: 'Calendar events, guests and overlapping Meet or Zoom alerts.',
-        notRead: 'Never edits or creates calendar events.',
-      ),
-      (
-        key: 'orders',
-        title: 'Orders and payments',
-        reads: 'Order, courier and payment alerts from SMS and notifications.',
-        notRead: 'Never reads PINs, passwords or banking apps directly.',
-      ),
-      (
-        key: 'places',
-        title: 'Places',
-        reads: 'Off by default. Planned for a later update.',
-        notRead: 'No location permission is requested while off.',
-      ),
-    ];
+    final keptCount = ref.watch(keptSignalsProvider).asData?.value.length ?? 0;
+    final setAsideCount =
+        ref.watch(setAsideSignalsProvider).asData?.value.length ?? 0;
 
     return Scaffold(
       appBar: AppBar(
@@ -183,14 +156,28 @@ class _SeesScreenState extends ConsumerState<SeesScreen> {
               borderRadius: BorderRadius.circular(AppRadius.card),
               border: Border.all(color: AppColors.line),
             ),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                CapturePill(isCapturing: pausedUntil == null),
-                const Spacer(),
-                AppButton(
-                  label: pausedUntil == null ? 'Pause 1 hour' : 'Resume',
-                  variant: AppButtonVariant.quiet,
-                  onPressed: _togglePause,
+                Row(
+                  children: [
+                    CapturePill(
+                      isCapturing: pausedUntil == null,
+                      pausedUntilLabel:
+                          pausedUntil != null ? formatTime(pausedUntil) : null,
+                    ),
+                    const Spacer(),
+                    AppButton(
+                      label: pausedUntil == null ? 'Pause 1 hour' : 'Resume',
+                      variant: AppButtonVariant.quiet,
+                      onPressed: _togglePause,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.s10),
+                Text(
+                  '$keptCount kept · $setAsideCount set aside',
+                  style: AppType.bodySm.copyWith(color: AppColors.ink2),
                 ),
               ],
             ),
@@ -200,9 +187,7 @@ class _SeesScreenState extends ConsumerState<SeesScreen> {
             RestrictedSettingsBanner(
               permissionLabel: _restrictedBlockedLabel!,
               onOpenAppInfo: () {
-                if (Platform.isAndroid) {
-                  _hostApi.openAppInfoSettings();
-                }
+                if (Platform.isAndroid) _hostApi.openAppInfoSettings();
               },
             ),
           ],
@@ -214,9 +199,9 @@ class _SeesScreenState extends ConsumerState<SeesScreen> {
               border: Border.all(color: AppColors.line),
             ),
             child: Column(
-              children: List.generate(sources.length, (index) {
-                final s = sources[index];
-                final isLast = index == sources.length - 1;
+              children: List.generate(kSeesSources.length, (index) {
+                final s = kSeesSources[index];
+                final isLast = index == kSeesSources.length - 1;
                 return Column(
                   children: [
                     Padding(
@@ -224,6 +209,8 @@ class _SeesScreenState extends ConsumerState<SeesScreen> {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          Glyph(kind: s.glyph),
+                          const SizedBox(width: AppSpace.s12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -258,40 +245,68 @@ class _SeesScreenState extends ConsumerState<SeesScreen> {
             ),
           ),
           const SizedBox(height: AppSpace.s16),
-          AppButton(
-            label: 'Import history already on phone',
-            variant: AppButtonVariant.quiet,
-            expand: true,
-            onPressed: () async {
-              await HistoryImportCoordinator.scheduleBackgroundHistoryImport();
-              if (!context.mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('History import scheduled in background.'),
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(AppRadius.card),
+              border: Border.all(color: AppColors.line),
+            ),
+            child: Column(
+              children: [
+                SeesControlRow(
+                  title: 'Apps',
+                  subtitle: 'Keep or set aside alerts per app',
+                  onTap: () => context.push('/patterns'),
                 ),
-              );
-            },
-          ),
-          const SizedBox(height: AppSpace.s10),
-          AppButton(
-            label: 'Export unparsed samples',
-            variant: AppButtonVariant.quiet,
-            expand: true,
-            onPressed: () async {
-              final rules = await EngineRules.loadFromAssets();
-              final res = await exportUnparsedTransactionalSamples(
-                db: ref.read(databaseProvider),
-                rules: rules,
-              );
-              if (!context.mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    'Exported ${res.sampleCount} unparsed samples to ${res.filePath}',
-                  ),
+                const Divider(height: 1),
+                SeesControlRow(
+                  title: 'History already on the phone',
+                  subtitle: 'Scan stored SMS and call log',
+                  onTap: () async {
+                    await HistoryImportCoordinator
+                        .scheduleBackgroundHistoryImport();
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('History import scheduled in background.'),
+                      ),
+                    );
+                  },
                 ),
-              );
-            },
+                const Divider(height: 1),
+                SeesControlRow(
+                  title: 'Raw notifications',
+                  subtitle: 'Set-aside notifications are kept 30 days',
+                  onTap: () => context.push('/set-aside'),
+                ),
+                const Divider(height: 1),
+                SeesControlRow(
+                  title: 'Delete a time range',
+                  subtitle: 'Remove items captured in the last hour',
+                  onTap: _deleteLastHour,
+                ),
+                const Divider(height: 1),
+                SeesControlRow(
+                  title: 'Export unparsed samples',
+                  subtitle: 'Save redacted sender patterns locally',
+                  onTap: () async {
+                    final rules = await EngineRules.loadFromAssets();
+                    final res = await exportUnparsedTransactionalSamples(
+                      db: ref.read(databaseProvider),
+                      rules: rules,
+                    );
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'Exported ${res.sampleCount} samples to ${res.filePath}',
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: AppSpace.s20),
           Text(

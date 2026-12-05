@@ -117,3 +117,36 @@
 - `flutter analyze --no-fatal-infos`: 0 errors, 0 warnings.
 - `flutter test`: 58/58 tests passed (including all 6 Reference History predictions and 2-drop suppression).
 - `flutter build apk --debug`: succeeded (`build/app/outputs/flutter-apk/app-debug.apk`).
+
+
+## M6: Screens
+
+### Completed
+- Implemented all 11 screens plus People tab, Search, and Set-aside views using the design tokens and shared widgets:
+  - 01 Today (`lib/features/today/today_screen.dart`, `today_cards.dart`)
+  - 02 Thread (`lib/features/thread/thread_screen.dart`)
+  - 03 Person (`lib/features/person/person_screen.dart`) and People tab (`lib/features/people/people_screen.dart`)
+  - 04 Meeting (`lib/features/meeting/meeting_screen.dart`)
+  - 05 What MemoryOS sees (`lib/features/sees/sees_screen.dart`, `sees_widgets.dart`) and Set-aside list (`lib/features/sees/set_aside_screen.dart`)
+  - 06 Link check bottom sheet (`lib/features/thread/link_check_sheet.dart`)
+  - 07 Threads (`lib/features/threads/threads_screen.dart`)
+  - 08 Ahead (`lib/features/ahead/ahead_screen.dart`)
+  - 09 Pattern (`lib/features/pattern/pattern_screen.dart`, `pattern_panels.dart`)
+  - 10 Onboarding steps 1–4 (`lib/features/onboarding/onboarding_screen.dart`)
+  - 11 Patterns (`lib/features/patterns/patterns_screen.dart`)
+  - FTS5 Search (`lib/features/search/search_screen.dart`)
+- Wired all routes into `lib/app/router.dart` and added `--dart-define=DEMO=true` support (`lib/data/demo_seeder.dart`, `lib/main.dart`) seeding the Reference Day (27 Nov 2026) and Reference History into an in-memory database.
+- Split `linker.dart`, `pattern_engine.dart`, `pattern_screen.dart`, and `sees_screen.dart` into focused helpers (`linker_scoring.dart`, `series_classifier.dart`, `pattern_panels.dart`, `sees_widgets.dart`) so every hand-written Dart file in `lib/` stays at or under 400 lines.
+- Added 13 golden tests at `412x892` (`test/goldens_test.dart`, `test/goldens/*.png`) with bundled fonts loaded, plus 5 widget interaction tests (`test/screen_interactions_test.dart`) covering Mark done, Link check Yes/No, DecisionControl, and Pause 1 hour.
+
+### Decisions
+- Lazily constructed `AudioRecorder` in `TodayScreen` on tap rather than at widget creation time so widget tests and cold launches avoid opening native audio channels before the user records a voice note.
+- Made `LinkCheckSheet` scroll-controlled (`isScrollControlled: true` + `SingleChildScrollView`) so action buttons remain reachable on shorter viewports and landscape screens.
+- Set flat zero elevation on the Today voice-note FAB to match the hairline, shadow-free surface system.
+
+### Checks
+- Line count check (`lib/**/*.dart`, excluding `.g.dart`): 0 files over 400 lines.
+- Banned copy & italics check across `lib/`: 0 hits (`enclave|kernel|AES-256|Llama|FontStyle.italic`).
+- `flutter analyze --no-fatal-infos`: 0 errors, 0 warnings.
+- `flutter test`: 76/76 tests passed (13 goldens + 5 screen interaction tests + all M1–M5 tests).
+- `flutter build apk --debug`: succeeded (`build/app/outputs/flutter-apk/app-debug.apk`).
